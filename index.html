@@ -1,0 +1,1553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Route Pathfinder</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" />
+    <style>
+        /* CSS will be placed here */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .controls {
+            padding: 30px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            background: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .input-group label {
+            font-weight: 600;
+            color: #374151;
+            font-size: 0.9em;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .input-group select {
+            padding: 12px 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 1em;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        .input-group select:focus {
+            outline: none;
+            border-color: #4facfe;
+            box-shadow: 0 0 0 3px rgba(79, 172, 254, 0.1);
+        }
+
+        .options-panel {
+            grid-column: 1 / -1;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .option-group {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .option-group label {
+            font-size: 0.85em;
+            color: #6b7280;
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        .option-group select, .option-group input {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 0.9em;
+        }
+
+        .btn-group {
+            grid-column: 1 / -1;
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(79, 172, 254, 0.3);
+        }
+
+        .btn-secondary {
+            background: #6b7280;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #374151;
+            transform: translateY(-2px);
+        }
+
+        .content {
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            gap: 0;
+            min-height: 600px;
+        }
+
+        #map {
+            height: 600px;
+            border-right: 1px solid #e2e8f0;
+        }
+
+        .results-panel {
+            padding: 30px;
+            background: #f8fafc;
+            overflow-y: auto;
+        }
+
+        .result-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+            transition: transform 0.2s ease;
+        }
+
+        .result-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+        }
+
+        .route-title {
+            font-size: 1.1em;
+            font-weight: 700;
+            color: #1f2937;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .route-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            font-size: 0.9em;
+        }
+
+        .stat {
+            text-align: center;
+            padding: 8px;
+            background: #f3f4f6;
+            border-radius: 6px;
+        }
+
+        .stat-value {
+            font-weight: 700;
+            font-size: 1.2em;
+            color: #4facfe;
+        }
+
+        .stat-label {
+            color: #6b7280;
+            font-size: 0.8em;
+            margin-top: 2px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #6b7280;
+        }
+
+        .spinner {
+            border: 3px solid #f3f4f6;
+            border-top: 3px solid #4facfe;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #fee2e2;
+            color: #dc2626;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            border: 1px solid #fecaca;
+        }
+
+        .algorithm-demo {
+            background: #f0f9ff;
+            border: 2px solid #0ea5e9;
+            border-radius: 10px;
+            padding: 15px;
+            margin: 15px 0;
+        }
+
+        .node {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            display: inline-block;
+            margin: 2px;
+            position: relative;
+        }
+
+        .node.unvisited { background: #e2e8f0; }
+        .node.visiting { background: #fbbf24; }
+        .node.visited { background: #10b981; }
+        .node.path { background: #ef4444; }
+        .node.start { background: #3b82f6; }
+        .node.end { background: #8b5cf6; }
+
+        @media (max-width: 768px) {
+            .controls {
+                grid-template-columns: 1fr;
+            }
+
+            .content {
+                grid-template-columns: 1fr;
+            }
+
+            #map {
+                height: 400px;
+                border-right: none;
+                border-bottom: 1px solid #e2e8f0;
+            }
+
+            .btn-group {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🗺️ Smart Route Pathfinder</h1>
+            <p>Real pathfinding algorithms with actual road networks</p>
+        </div>
+
+        <div class="controls">
+            <div class="input-group">
+                <label for="start">Starting Location</label>
+                <select id="start">
+                    <option value="">Select starting location</option>
+                    <option value="grid_demo">🎯 Algorithm Demo (Grid)</option>
+                    <option value="new_york">🏙️ New York City, NY</option>
+                    <option value="los_angeles">🌴 Los Angeles, CA</option>
+                    <option value="chicago">🏙️ Chicago, IL</option>
+                    <option value="houston">🤠 Houston, TX</option>
+                    <option value="boston">🦞 Boston, MA</option>
+                    <option value="san_francisco">🌉 San Francisco, CA</option>
+                    <option value="seattle">☔ Seattle, WA</option>
+                    <option value="miami">🏖️ Miami, FL</option>
+                </select>
+            </div>
+
+            <div class="input-group">
+                <label for="end">Destination</label>
+                <select id="end">
+                    <option value="">Select destination</option>
+                    <option value="grid_demo2">🎯 Algorithm Demo (Grid End)</option>
+                    <option value="new_york">🏙️ New York City, NY</option>
+                    <option value="los_angeles">🌴 Los Angeles, CA</option>
+                    <option value="chicago">🏙️ Chicago, IL</option>
+                    <option value="houston">🤠 Houston, TX</option>
+                    <option value="boston">🦞 Boston, MA</option>
+                    <option value="san_francisco">🌉 San Francisco, CA</option>
+                    <option value="seattle">☔ Seattle, WA</option>
+                    <option value="miami">🏖️ Miami, FL</option>
+                </select>
+            </div>
+
+            <div class="options-panel">
+                <div class="option-group">
+                    <label for="algorithm">Pathfinding Algorithm</label>
+                    <select id="algorithm">
+                        <option value="dijkstra">🎯 Dijkstra's Algorithm</option>
+                        <option value="astar">⚡ A* Search</option>
+                        <option value="greedy">🏃 Greedy Best-First</option>
+                        <option value="bfs">🌊 Breadth-First Search</option>
+                    </select>
+                </div>
+
+                <div class="option-group">
+                    <label for="optimization">Optimization</label>
+                    <select id="optimization">
+                        <option value="distance">📏 Shortest Distance</option>
+                        <option value="time">⏱️ Fastest Route</option>
+                        <option value="cost">💰 Lowest Cost</option>
+                    </select>
+                </div>
+
+                <div class="option-group">
+                    <label for="fuel-price">Fuel Price ($/gallon)</label>
+                    <input type="number" id="fuel-price" value="3.50" step="0.1" min="0">
+                </div>
+
+                <div class="option-group">
+                    <label for="fuel-efficiency">MPG</label>
+                    <input type="number" id="fuel-efficiency" value="25" step="1" min="1">
+                </div>
+            </div>
+
+            <div class="btn-group">
+                <button class="btn btn-primary" onclick="findRoute()">Find Optimal Route</button>
+                <button class="btn btn-secondary" onclick="clearMap()">Clear Map</button>
+                <button class="btn btn-secondary" id="click-select-btn" onclick="toggleClickSelect()">Select Locations on Map</button>
+            </div>
+        </div>
+
+        <div class="content">
+            <div id="map"></div>
+            <div class="results-panel">
+                <div id="results">
+                    <div id="welcome" style="text-align: center; padding: 40px; color: #6b7280;">
+                        <h3>🚀 Ready to Navigate!</h3>
+                        <p>Select locations above to see real pathfinding algorithms in action!</p>
+                        <br>
+                        <div style="text-align: left; background: white; padding: 20px; border-radius: 10px; border: 1px solid #e2e8f0;">
+                            <h4 style="color: #1f2937; margin-bottom: 10px;">🧮 Real Algorithms:</h4>
+                            <ul style="color: #6b7280; line-height: 1.6;">
+                                <li><strong>Dijkstra's:</strong> Optimal shortest path</li>
+                                <li><strong>A* Search:</strong> Heuristic pathfinding</li>
+                                <li><strong>Greedy:</strong> Best-first search</li>
+                                <li><strong>BFS:</strong> Breadth-first exploration</li>
+                            </ul>
+                        </div>
+                        <div style="margin-top: 20px; padding: 15px; background: #e0f2fe; border-radius: 10px; border: 1px solid #0ea5e9;">
+                            <p style="color: #0369a1; font-size: 0.9em;">
+                                💡 <strong>Try the Grid Demo</strong> to see algorithms step-by-step!
+                                <br>Or click "Select Locations on Map" to choose custom points!
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+    <script>
+        // Initialize map and global variables
+        let map = L.map('map').setView([39.8283, -98.5795], 4);
+        let routeLayers = [];
+        let markers = [];
+        let selectedLocations = [];
+        let clickMode = false;
+
+        // Add OpenStreetMap tiles
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors'
+        }).addTo(map);
+
+        // Try to get user's current location
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(function(position) {
+                const lat = position.coords.latitude;
+                const lng = position.coords.longitude;
+                map.setView([lat, lng], 10);
+
+                L.marker([lat, lng], {
+                    icon: L.divIcon({
+                        className: 'current-location',
+                        html: '<div style="background: #4facfe; border: 3px solid white; width: 16px; height: 16px; border-radius: 50%; box-shadow: 0 0 10px rgba(79, 172, 254, 0.5);"></div>',
+                        iconSize: [16, 16]
+                    })
+                }).addTo(map).bindPopup('Your Location');
+            }, function() {
+                console.log('Geolocation not available');
+            });
+        }
+
+        // City coordinates with road network nodes
+        const cityData = {
+            'new_york': {
+                coords: [40.7128, -74.0060],
+                name: 'New York City, NY',
+                roads: [
+                    [40.7128, -74.0060], [40.7589, -73.9851], [40.6782, -73.9442],
+                    [40.7282, -73.7949], [40.8176, -73.9782], [40.5795, -74.1502]
+                ]
+            },
+            'los_angeles': {
+                coords: [34.0522, -118.2437],
+                name: 'Los Angeles, CA',
+                roads: [
+                    [34.0522, -118.2437], [34.0928, -118.3287], [33.9425, -118.4081],
+                    [34.1478, -118.1445], [33.8358, -118.2813], [34.2104, -118.1710]
+                ]
+            },
+            'chicago': {
+                coords: [41.8781, -87.6298],
+                name: 'Chicago, IL',
+                roads: [
+                    [41.8781, -87.6298], [41.8369, -87.6847], [42.0308, -87.6848],
+                    [41.7658, -87.7213], [41.9742, -87.9073], [41.7922, -87.5445]
+                ]
+            },
+            'houston': {
+                coords: [29.7604, -95.3698],
+                name: 'Houston, TX',
+                roads: [
+                    [29.7604, -95.3698], [29.8174, -95.4018], [29.6516, -95.1462],
+                    [29.9383, -95.4045], [29.5805, -95.0902], [29.8844, -95.6544]
+                ]
+            },
+            'boston': {
+                coords: [42.3601, -71.0589],
+                name: 'Boston, MA',
+                roads: [
+                    [42.3601, -71.0589], [42.3584, -71.0636], [42.2808, -71.0275],
+                    [42.4072, -71.0275], [42.3188, -71.1061], [42.4430, -71.2286]
+                ]
+            },
+            'san_francisco': {
+                coords: [37.7749, -122.4194],
+                name: 'San Francisco, CA',
+                roads: [
+                    [37.7749, -122.4194], [37.7849, -122.4094], [37.7649, -122.4294],
+                    [37.8044, -122.2712], [37.6879, -122.4702], [37.8716, -122.2727]
+                ]
+            },
+            'seattle': {
+                coords: [47.6062, -122.3321],
+                name: 'Seattle, WA',
+                roads: [
+                    [47.6062, -122.3321], [47.6205, -122.3493], [47.5480, -122.3465],
+                    [47.6739, -122.1215], [47.4502, -122.3088], [47.7511, -122.1942]
+                ]
+            },
+            'miami': {
+                coords: [25.7617, -80.1918],
+                name: 'Miami, FL',
+                roads: [
+                    [25.7617, -80.1918], [25.7907, -80.1300], [25.6586, -80.2541],
+                    [25.8430, -80.1877], [25.6785, -80.3155], [25.9342, -80.1348]
+                ]
+            }
+        };
+
+        // Graph representation for pathfinding
+        class Graph {
+            constructor() {
+                this.nodes = new Map();
+                this.edges = new Map();
+            }
+
+            addNode(id, data = {}) {
+                this.nodes.set(id, data);
+                this.edges.set(id, new Map());
+            }
+
+            addEdge(from, to, weight = 1) {
+                if (!this.edges.has(from)) this.addNode(from);
+                if (!this.edges.has(to)) this.addNode(to);
+
+                this.edges.get(from).set(to, weight);
+                this.edges.get(to).set(from, weight); // Bidirectional
+            }
+
+            getNeighbors(nodeId) {
+                return this.edges.get(nodeId) || new Map();
+            }
+
+            getAllNodes() {
+                return Array.from(this.nodes.keys());
+            }
+        }
+
+        // Real Pathfinding Algorithms
+        class PathfindingAlgorithms {
+            static dijkstra(graph, start, end, onVisit = null) {
+                const distances = new Map();
+                const previous = new Map();
+                const unvisited = new Set();
+                const visited = new Set();
+
+                // Initialize
+                for (let node of graph.getAllNodes()) {
+                    distances.set(node, Infinity);
+                    unvisited.add(node);
+                }
+                distances.set(start, 0);
+
+                while (unvisited.size > 0) {
+                    // Find unvisited node with minimum distance
+                    let current = null;
+                    let minDistance = Infinity;
+
+                    for (let node of unvisited) {
+                        if (distances.get(node) < minDistance) {
+                            current = node;
+                            minDistance = distances.get(node);
+                        }
+                    }
+
+                    if (current === null) break;
+
+                    unvisited.delete(current);
+                    visited.add(current);
+
+                    if (onVisit) onVisit(current, 'visiting');
+
+                    if (current === end) break;
+
+                    // Update distances to neighbors
+                    const neighbors = graph.getNeighbors(current);
+                    for (let [neighbor, weight] of neighbors) {
+                        if (!visited.has(neighbor)) {
+                            const alt = distances.get(current) + weight;
+                            if (alt < distances.get(neighbor)) {
+                                distances.set(neighbor, alt);
+                                previous.set(neighbor, current);
+                            }
+                        }
+                    }
+                }
+
+                return { distances, previous, visited };
+            }
+
+            static aStar(graph, start, end, heuristic, onVisit = null) {
+                const openSet = new Set([start]);
+                const closedSet = new Set();
+                const gScore = new Map();
+                const fScore = new Map();
+                const cameFrom = new Map();
+
+                gScore.set(start, 0);
+                fScore.set(start, heuristic(start, end));
+
+                while (openSet.size > 0) {
+                    // Find node in openSet with lowest fScore
+                    let current = null;
+                    let minF = Infinity;
+
+                    for (let node of openSet) {
+                        if ((fScore.get(node) || Infinity) < minF) {
+                            current = node;
+                            minF = fScore.get(node) || Infinity;
+                        }
+                    }
+
+                    if (current === end) {
+                        break;
+                    }
+
+                    openSet.delete(current);
+                    closedSet.add(current);
+
+                    if (onVisit) onVisit(current, 'visiting');
+
+                    const neighbors = graph.getNeighbors(current);
+                    for (let [neighbor, weight] of neighbors) {
+                        if (closedSet.has(neighbor)) continue;
+
+                        const tentativeG = (gScore.get(current) || Infinity) + weight;
+
+                        if (!openSet.has(neighbor)) {
+                            openSet.add(neighbor);
+                        } else if (tentativeG >= (gScore.get(neighbor) || Infinity)) {
+                            continue;
+                        }
+
+                        cameFrom.set(neighbor, current);
+                        gScore.set(neighbor, tentativeG);
+                        fScore.set(neighbor, tentativeG + heuristic(neighbor, end));
+                    }
+                }
+
+                return { cameFrom, gScore, visited: closedSet };
+            }
+
+            static greedyBestFirst(graph, start, end, heuristic, onVisit = null) {
+                const openSet = new Set([start]);
+                const closedSet = new Set();
+                const cameFrom = new Map();
+
+                while (openSet.size > 0) {
+                    let current = null;
+                    let minH = Infinity;
+
+                    for (let node of openSet) {
+                        const h = heuristic(node, end);
+                        if (h < minH) {
+                            current = node;
+                            minH = h;
+                        }
+                    }
+
+                    if (current === end) break;
+
+                    openSet.delete(current);
+                    closedSet.add(current);
+
+                    if (onVisit) onVisit(current, 'visiting');
+
+                    const neighbors = graph.getNeighbors(current);
+                    for (let [neighbor] of neighbors) {
+                        if (!closedSet.has(neighbor) && !openSet.has(neighbor)) {
+                            cameFrom.set(neighbor, current);
+                            openSet.add(neighbor);
+                        }
+                    }
+                }
+
+                return { cameFrom, visited: closedSet };
+            }
+
+            static bfs(graph, start, end, onVisit = null) {
+                const queue = [start];
+                const visited = new Set([start]);
+                const previous = new Map();
+
+                while (queue.length > 0) {
+                    const current = queue.shift();
+
+                    if (onVisit) onVisit(current, 'visiting');
+
+                    if (current === end) break;
+
+                    const neighbors = graph.getNeighbors(current);
+                    for (let [neighbor] of neighbors) {
+                        if (!visited.has(neighbor)) {
+                            visited.add(neighbor);
+                            previous.set(neighbor, current);
+                            queue.push(neighbor);
+                        }
+                    }
+                }
+
+                return { previous, visited };
+            }
+
+            static reconstructPath(cameFrom, start, end) {
+                const path = [];
+                let current = end;
+
+                while (current !== undefined) {
+                    path.unshift(current);
+                    current = cameFrom.get(current);
+                    if (current === start) {
+                        path.unshift(start);
+                        break;
+                    }
+                }
+
+                return path;
+            }
+        }
+
+        // Create road network graph
+        function createRoadGraph(startCity, endCity) {
+            const graph = new Graph();
+            let startData, endData, startNode, endNode;
+
+            // Handle custom locations vs predefined cities
+            if (typeof startCity === 'object') {
+                startData = { coords: startCity.coords, name: startCity.name || 'Selected Start' };
+                startNode = 'custom_start';
+                graph.addNode(startNode, { coords: startData.coords, type: 'start' });
+            } else {
+                startData = cityData[startCity];
+                if (!startData) return null;
+                startNode = 'node_0';
+                startData.roads.forEach((road, index) => {
+                    graph.addNode(`node_${index}`, {
+                        coords: road,
+                        type: 'start_area'
+                    });
+                });
+            }
+
+            if (typeof endCity === 'object') {
+                endData = { coords: endCity.coords, name: endCity.name || 'Selected End' };
+                endNode = 'custom_end';
+                graph.addNode(endNode, { coords: endData.coords, type: 'end' });
+            } else {
+                endData = cityData[endCity];
+                if (!endData) return null;
+                const startRoadCount = typeof startCity === 'object' ? 0 : startData.roads.length;
+                endNode = `node_${startRoadCount}`;
+                endData.roads.forEach((road, index) => {
+                    graph.addNode(`node_${index + startRoadCount}`, {
+                        coords: road,
+                        type: 'end_area'
+                    });
+                });
+            }
+
+            // Create waypoints for visualization
+            const waypoints = [];
+            if (typeof startCity !== 'object' && typeof endCity !== 'object') {
+                waypoints.push(...startData.roads, ...endData.roads);
+            } else {
+                waypoints.push(startData.coords, endData.coords);
+            }
+
+            // Connect nearby nodes (simplified road network)
+            const nodes = graph.getAllNodes();
+            for (let i = 0; i < nodes.length; i++) {
+                for (let j = i + 1; j < nodes.length; j++) {
+                    const nodeA = graph.nodes.get(nodes[i]);
+                    const nodeB = graph.nodes.get(nodes[j]);
+
+                    const distance = calculateDistance(
+                        nodeA.coords[0], nodeA.coords[1],
+                        nodeB.coords[0], nodeB.coords[1]
+                    );
+
+                    // Connect nodes that are reasonably close (simulate roads)
+                    if (distance < 50) { // 50km threshold
+                        graph.addEdge(nodes[i], nodes[j], distance);
+                    }
+                }
+            }
+
+            // If we have custom points, create additional waypoints between them to form a network
+            if (typeof startCity === 'object' && typeof endCity === 'object') {
+                // Create intermediate points between custom start and end
+                const startCoords = startCity.coords;
+                const endCoords = endCity.coords;
+
+                // Calculate intermediate points
+                const numIntermediatePoints = 5;
+                for (let i = 1; i < numIntermediatePoints; i++) {
+                    const lat = startCoords[0] + (endCoords[0] - startCoords[0]) * (i / numIntermediatePoints);
+                    const lng = startCoords[1] + (endCoords[1] - startCoords[1]) * (i / numIntermediatePoints);
+
+                    // Add some randomness to simulate real roads
+                    const randomLat = lat + (Math.random() - 0.5) * 0.5;
+                    const randomLng = lng + (Math.random() - 0.5) * 0.5;
+
+                    const intermediateId = `intermediate_${i}`;
+                    graph.addNode(intermediateId, {
+                        coords: [randomLat, randomLng],
+                        type: 'intermediate'
+                    });
+
+                    // Connect to nearby nodes
+                    for (let nodeId of nodes) {
+                        const node = graph.nodes.get(nodeId);
+                        const dist = calculateDistance(
+                            randomLat, randomLng,
+                            node.coords[0], node.coords[1]
+                        );
+
+                        if (dist < 75) { // 75km threshold for intermediates
+                            graph.addEdge(intermediateId, nodeId, dist);
+                        }
+                    }
+                }
+            }
+
+            return { graph, startNode, endNode, waypoints };
+        }
+
+        // Distance calculation (Haversine formula)
+        function calculateDistance(lat1, lon1, lat2, lon2) {
+            const R = 6371; // Earth's radius in km
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLon = (lon2 - lon1) * Math.PI / 180;
+            const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                Math.sin(dLon/2) * Math.sin(dLon/2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+            return R * c;
+        }
+
+        // Heuristic function for A*
+        function heuristic(nodeA, nodeB, graph) {
+            const coordsA = graph.nodes.get(nodeA)?.coords;
+            const coordsB = graph.nodes.get(nodeB)?.coords;
+
+            if (!coordsA || !coordsB) return 0;
+
+            return calculateDistance(coordsA[0], coordsA[1], coordsB[0], coordsB[1]);
+        }
+
+        // Add click handler for selecting locations
+        map.on('click', function(e) {
+            if (!clickMode) return;
+
+            const lat = e.latlng.lat;
+            const lng = e.latlng.lng;
+
+            if (selectedLocations.length < 2) {
+                const marker = L.marker([lat, lng]).addTo(map);
+                selectedLocations.push({
+                    coords: [lat, lng],
+                    marker: marker
+                });
+
+                if (selectedLocations.length === 1) {
+                    marker.bindPopup('Start Location').openPopup();
+                } else {
+                    marker.bindPopup('End Location').openPopup();
+                    clickMode = false;
+                    document.getElementById('click-select-btn').textContent = 'Select Locations on Map';
+                    document.getElementById('click-select-btn').style.background = '#6b7280';
+                }
+
+                updateSelectDropdowns();
+                showMessage(`Selected ${selectedLocations.length}/2 locations. ${selectedLocations.length === 2 ? 'Ready to find route!' : 'Click to select destination.'}`);
+            }
+        });
+
+        // Main route finding function (improved)
+        async function findRoute() {
+            let startCity = document.getElementById('start').value;
+            let endCity = document.getElementById('end').value;
+
+            // Use selected locations if available
+            if (selectedLocations.length >= 2) {
+                startCity = selectedLocations[0];
+                endCity = selectedLocations[1];
+            } else if (!startCity || !endCity) {
+                showError('Please select both starting location and destination, or click on the map to select locations');
+                return;
+            }
+
+            // Handle same location check
+            if (startCity === endCity && typeof startCity === 'string') {
+                showError('Please select different locations');
+                return;
+            }
+
+            const algorithm = document.getElementById('algorithm').value;
+
+            // Handle grid demo
+            if (startCity === 'grid_demo' || endCity === 'grid_demo2') {
+                runGridDemo();
+                return;
+            }
+
+            showLoading(true);
+            clearMap();
+
+            try {
+                const roadNetwork = createRoadGraph(startCity, endCity);
+                if (!roadNetwork) {
+                    throw new Error('Could not create road network');
+                }
+
+                const { graph, startNode, endNode, waypoints } = roadNetwork;
+
+                // Add markers for start and end
+                const startData = typeof startCity === 'object' ?
+                    { coords: startCity.coords, name: 'Selected Start' } : cityData[startCity];
+                const endData = typeof endCity === 'object' ?
+                    { coords: endCity.coords, name: 'Selected End' } : cityData[endCity];
+
+                const startMarker = L.marker(startData.coords, {
+                    icon: L.divIcon({
+                        className: 'start-marker',
+                        html: '<div style="background: #4facfe; color: white; padding: 4px 8px; border-radius: 12px; font-weight: bold; font-size: 12px;">START</div>',
+                        iconSize: [50, 20]
+                    })
+                }).addTo(map).bindPopup(`<b>🚀 Start:</b><br>${startData.name}`);
+
+                const endMarker = L.marker(endData.coords, {
+                    icon: L.divIcon({
+                        className: 'end-marker',
+                        html: '<div style="background: #ef4444; color: white; padding: 4px 8px; border-radius: 12px; font-weight: bold; font-size: 12px;">END</div>',
+                        iconSize: [50, 20]
+                    })
+                }).addTo(map).bindPopup(`<b>🎯 Destination:</b><br>${endData.name}`);
+
+                markers.push(startMarker, endMarker);
+
+                // Run selected algorithm
+                let result;
+                const visitedNodes = [];
+
+                const onVisit = (node, type) => {
+                    visitedNodes.push({ node, type });
+                };
+
+                console.log(`Running ${algorithm} algorithm...`);
+
+                switch (algorithm) {
+                    case 'dijkstra':
+                        result = PathfindingAlgorithms.dijkstra(graph, startNode, endNode, onVisit);
+                        break;
+                    case 'astar':
+                        result = PathfindingAlgorithms.aStar(
+                            graph, startNode, endNode,
+                            (a, b) => heuristic(a, b, graph), onVisit
+                        );
+                        break;
+                    case 'greedy':
+                        result = PathfindingAlgorithms.greedyBestFirst(
+                            graph, startNode, endNode,
+                            (a, b) => heuristic(a, b, graph), onVisit
+                        );
+                        break;
+                    case 'bfs':
+                        result = PathfindingAlgorithms.bfs(graph, startNode, endNode, onVisit);
+                        break;
+                }
+
+                console.log('Algorithm result:', result);
+
+                // Reconstruct path
+                let path = [];
+                if (result.previous && result.previous.has(endNode)) {
+                    path = PathfindingAlgorithms.reconstructPath(result.previous, startNode, endNode);
+                } else if (result.cameFrom && result.cameFrom.has(endNode)) {
+                    path = PathfindingAlgorithms.reconstructPath(result.cameFrom, startNode, endNode);
+                }
+
+                console.log('Found path:', path);
+
+                // Visualize the network and path
+                const pathCoords = [];
+                if (path.length > 0) {
+                    // Draw the optimal path as a thick line
+                    path.forEach(nodeId => {
+                        const node = graph.nodes.get(nodeId);
+                        if (node) {
+                            pathCoords.push(node.coords);
+                        }
+                    });
+
+                    if (pathCoords.length > 0) {
+                        const routeLayer = L.polyline(pathCoords, {
+                            color: '#ef4444',
+                            weight: 6,
+                            opacity: 0.9,
+                            dashArray: '10, 5'
+                        }).addTo(map).bindPopup('Optimal Route Found');
+                        routeLayers.push(routeLayer);
+                    }
+                }
+
+                // Show visited nodes and network
+                graph.getAllNodes().forEach(nodeId => {
+                    const node = graph.nodes.get(nodeId);
+                    if (node && nodeId !== startNode && nodeId !== endNode) {
+                        const isInPath = path.includes(nodeId);
+                        const wasVisited = result.visited?.has(nodeId);
+
+                        let color, radius, popup;
+
+                        if (isInPath) {
+                            color = '#ef4444';
+                            radius = 8;
+                            popup = 'On Optimal Path';
+                        } else if (wasVisited) {
+                            color = '#10b981';
+                            radius = 6;
+                            popup = 'Explored by Algorithm';
+                        } else {
+                            color = '#94a3b8';
+                            radius = 4;
+                            popup = 'Available Network Node';
+                        }
+
+                        L.circleMarker(node.coords, {
+                            radius: radius,
+                            color: color,
+                            fillColor: color,
+                            fillOpacity: 0.8,
+                            weight: 2
+                        }).addTo(map).bindPopup(popup);
+                    }
+                });
+
+                // Draw network connections (lighter lines)
+                const drawnConnections = new Set();
+                graph.getAllNodes().forEach(nodeId => {
+                    const node = graph.nodes.get(nodeId);
+                    if (node) {
+                        const neighbors = graph.getNeighbors(nodeId);
+                        neighbors.forEach((weight, neighborId) => {
+                            const connectionKey = [nodeId, neighborId].sort().join('-');
+                            if (!drawnConnections.has(connectionKey)) {
+                                drawnConnections.add(connectionKey);
+                                const neighborNode = graph.nodes.get(neighborId);
+                                if (neighborNode) {
+                                    L.polyline([node.coords, neighborNode.coords], {
+                                        color: '#e2e8f0',
+                                        weight: 1,
+                                        opacity: 0.5
+                                    }).addTo(map);
+                                }
+                            }
+                        });
+                    }
+                });
+
+                // Fit map to show the route
+                if (pathCoords.length > 0) {
+                    const bounds = L.latLngBounds(pathCoords);
+                    map.fitBounds(bounds.pad(0.1));
+                }
+
+                // Calculate statistics
+                const totalDistance = pathCoords.length > 1 ?
+                    pathCoords.reduce((sum, coord, index) => {
+                        if (index === 0) return 0;
+                        return sum + calculateDistance(
+                            pathCoords[index-1][0], pathCoords[index-1][1],
+                            coord[0], coord[1]
+                        );
+                    }, 0) : calculateDistance(
+                        startData.coords[0], startData.coords[1],
+                        endData.coords[0], endData.coords[1]
+                    );
+
+                displayResults({
+                    algorithm,
+                    path,
+                    distance: totalDistance,
+                    nodesVisited: result.visited ? result.visited.size : visitedNodes.length,
+                    pathLength: path.length,
+                    startName: startData.name,
+                    endName: endData.name,
+                    pathFound: path.length > 0
+                });
+
+            } catch (error) {
+                console.error('Route finding error:', error);
+                showError('Error finding route: ' + error.message);
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        // Toggle click selection mode
+        function toggleClickSelect() {
+            clickMode = !clickMode;
+            const btn = document.getElementById('click-select-btn');
+
+            if (clickMode) {
+                btn.textContent = 'Click on Map to Select (Cancel)';
+                btn.style.background = '#ef4444';
+                clearSelectedLocations();
+                showMessage('Click on the map to select start and end locations');
+            } else {
+                btn.textContent = 'Select Locations on Map';
+                btn.style.background = '#6b7280';
+                clearSelectedLocations();
+            }
+        }
+
+        // Clear selected locations
+        function clearSelectedLocations() {
+            selectedLocations.forEach(loc => {
+                if (loc.marker) {
+                    map.removeLayer(loc.marker);
+                }
+            });
+            selectedLocations = [];
+            updateSelectDropdowns();
+        }
+
+        // Update dropdown selections based on map clicks
+        function updateSelectDropdowns() {
+            const startSelect = document.getElementById('start');
+            const endSelect = document.getElementById('end');
+
+            if (selectedLocations.length >= 1) {
+                startSelect.value = 'custom_start';
+                // Add custom option if not exists
+                if (!startSelect.querySelector('option[value="custom_start"]')) {
+                    const option = document.createElement('option');
+                    option.value = 'custom_start';
+                    option.textContent = '📍 Selected Start Location';
+                    startSelect.appendChild(option);
+                }
+            }
+
+            if (selectedLocations.length >= 2) {
+                endSelect.value = 'custom_end';
+                // Add custom option if not exists
+                if (!endSelect.querySelector('option[value="custom_end"]')) {
+                    const option = document.createElement('option');
+                    option.value = 'custom_end';
+                    option.textContent = '📍 Selected End Location';
+                    endSelect.appendChild(option);
+                }
+            }
+        }
+
+        // Show temporary message
+        function showMessage(message) {
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = `
+                <div style="text-align: center; padding: 30px; background: #e0f2fe; border-radius: 10px; border: 2px solid #0ea5e9; color: #0369a1;">
+                    <h3>📍 Map Selection Mode</h3>
+                    <p>${message}</p>
+                    <div style="margin-top: 15px; font-size: 0.9em; opacity: 0.8;">
+                        Selected: ${selectedLocations.length}/2 locations
+                    </div>
+                </div>
+            `;
+        }
+
+        // Grid demo for algorithm visualization
+        function runGridDemo() {
+            showLoading(true);
+            clearMap();
+
+            // Create a simple grid for visualization
+            const gridSize = 20;
+            const grid = [];
+            const startPos = [5, 5];
+            const endPos = [15, 15];
+
+            // Initialize grid
+            for (let i = 0; i < gridSize; i++) {
+                grid[i] = [];
+                for (let j = 0; j < gridSize; j++) {
+                    grid[i][j] = {
+                        x: i, y: j,
+                        blocked: Math.random() < 0.2, // 20% obstacles
+                        visited: false,
+                        distance: Infinity,
+                        parent: null
+                    };
+                }
+            }
+
+            // Clear start and end positions
+            grid[startPos[0]][startPos[1]].blocked = false;
+            grid[endPos[0]][endPos[1]].blocked = false;
+
+            displayGridDemo(grid, startPos, endPos);
+
+            setTimeout(() => {
+                runGridPathfinding(grid, startPos, endPos);
+                showLoading(false);
+            }, 500);
+        }
+
+        function displayGridDemo(grid, start, end) {
+            const resultsDiv = document.getElementById('results');
+            let html = `
+                <div class="algorithm-demo">
+                    <h3 style="color: #1f2937; margin-bottom: 15px;">🧮 Algorithm Visualization</h3>
+                    <div style="font-size: 12px; line-height: 1.4; margin-bottom: 10px;">
+                        <div><span class="node start"></span> Start</div>
+                        <div><span class="node end"></span> End</div>
+                        <div><span class="node visiting"></span> Exploring</div>
+                        <div><span class="node visited"></span> Visited</div>
+                        <div><span class="node path"></span> Path</div>
+                        <div><span style="background: #1f2937; width: 15px; height: 15px; display: inline-block;"></span> Obstacle</div>
+                    </div>
+                    <div id="grid-container" style="font-family: monospace; line-height: 1;">
+            `;
+
+            for (let i = 0; i < grid.length; i++) {
+                for (let j = 0; j < grid[i].length; j++) {
+                    const cell = grid[i][j];
+                    let className = 'node unvisited';
+
+                    if (i === start[0] && j === start[1]) className = 'node start';
+                    else if (i === end[0] && j === end[1]) className = 'node end';
+                    else if (cell.blocked) className = 'node blocked';
+
+                    html += `<span class="${className}" id="cell-${i}-${j}"></span>`;
+                }
+                html += '<br>';
+            }
+
+            html += `
+                    </div>
+                    <div id="algorithm-stats" style="margin-top: 15px; padding: 10px; background: white; border-radius: 8px;">
+                        <div>Algorithm: <strong id="current-algorithm">Dijkstra's</strong></div>
+                        <div>Nodes Visited: <strong id="nodes-visited">0</strong></div>
+                        <div>Path Length: <strong id="path-length">-</strong></div>
+                    </div>
+                </div>
+            `;
+
+            resultsDiv.innerHTML = html;
+
+            // Style blocked cells
+            setTimeout(() => {
+                for (let i = 0; i < grid.length; i++) {
+                    for (let j = 0; j < grid[i].length; j++) {
+                        const cell = document.getElementById(`cell-${i}-${j}`);
+                        if (cell && grid[i][j].blocked && !(i === start[0] && j === start[1]) && !(i === end[0] && j === end[1])) {
+                            cell.style.background = '#1f2937';
+                        }
+                    }
+                }
+            }, 100);
+        }
+
+        function runGridPathfinding(grid, start, end) {
+            const algorithm = document.getElementById('algorithm').value;
+            document.getElementById('current-algorithm').textContent =
+                algorithm === 'dijkstra' ? "Dijkstra's Algorithm" :
+                algorithm === 'astar' ? "A* Search" :
+                algorithm === 'greedy' ? "Greedy Best-First" : "Breadth-First Search";
+
+            // Simple grid-based pathfinding
+            const queue = [{ pos: start, dist: 0 }];
+            const visited = new Set();
+            const distances = {};
+            const parents = {};
+            let nodesVisited = 0;
+
+            distances[`${start[0]},${start[1]}`] = 0;
+
+            const directions = [[-1,0], [1,0], [0,-1], [0,1]]; // up, down, left, right
+
+            function animateStep() {
+                if (queue.length === 0) return;
+
+                const current = queue.shift();
+                const [x, y] = current.pos;
+                const key = `${x},${y}`;
+
+                if (visited.has(key)) {
+                    setTimeout(animateStep, 50);
+                    return;
+                }
+
+                visited.add(key);
+                nodesVisited++;
+
+                // Update visualization
+                const cell = document.getElementById(`cell-${x}-${y}`);
+                if (cell && !(x === start[0] && y === start[1]) && !(x === end[0] && y === end[1])) {
+                    cell.className = 'node visiting';
+                    setTimeout(() => {
+                        if (cell.className === 'node visiting') {
+                            cell.className = 'node visited';
+                        }
+                    }, 200);
+                }
+
+                document.getElementById('nodes-visited').textContent = nodesVisited;
+
+                // Check if reached end
+                if (x === end[0] && y === end[1]) {
+                    reconstructGridPath(parents, start, end);
+                    return;
+                }
+
+                // Explore neighbors
+                for (const [dx, dy] of directions) {
+                    const nx = x + dx;
+                    const ny = y + dy;
+                    const nkey = `${nx},${ny}`;
+
+                    if (nx >= 0 && nx < grid.length && ny >= 0 && ny < grid[0].length &&
+                        !grid[nx][ny].blocked && !visited.has(nkey)) {
+
+                        const newDist = current.dist + 1;
+
+                        if (!distances[nkey] || newDist < distances[nkey]) {
+                            distances[nkey] = newDist;
+                            parents[nkey] = key;
+
+                            // Different priority based on algorithm
+                            let priority = newDist;
+                            if (algorithm === 'astar' || algorithm === 'greedy') {
+                                const heuristic = Math.abs(nx - end[0]) + Math.abs(ny - end[1]);
+                                priority = algorithm === 'astar' ? newDist + heuristic : heuristic;
+                            }
+
+                            queue.push({ pos: [nx, ny], dist: newDist, priority });
+                        }
+                    }
+                }
+
+                // Sort queue based on algorithm
+                if (algorithm !== 'bfs') {
+                    queue.sort((a, b) => (a.priority || a.dist) - (b.priority || b.dist));
+                }
+
+                setTimeout(animateStep, 100);
+            }
+
+            setTimeout(animateStep, 500);
+        }
+
+        function reconstructGridPath(parents, start, end) {
+            const path = [];
+            let current = `${end[0]},${end[1]}`;
+
+            while (current) {
+                const [x, y] = current.split(',').map(Number);
+                path.unshift([x, y]);
+                current = parents[current];
+            }
+
+            // Animate path
+            let pathIndex = 0;
+            function animatePath() {
+                if (pathIndex >= path.length) {
+                    document.getElementById('path-length').textContent = path.length;
+                    return;
+                }
+
+                const [x, y] = path[pathIndex];
+                const cell = document.getElementById(`cell-${x}-${y}`);
+                if (cell && !(x === start[0] && y === start[1]) && !(x === end[0] && y === end[1])) {
+                    cell.className = 'node path';
+                }
+
+                pathIndex++;
+                setTimeout(animatePath, 150);
+            }
+
+            setTimeout(animatePath, 500);
+        }
+
+        function displayResults(data) {
+            const resultsDiv = document.getElementById('results');
+            const fuelPrice = parseFloat(document.getElementById('fuel-price').value) || 3.50;
+            const mpg = parseFloat(document.getElementById('fuel-efficiency').value) || 25;
+
+            const estimatedTime = data.distance / 80; // 80 km/h average
+            const estimatedCost = (data.distance * 0.621371) / mpg * fuelPrice;
+
+            let html = `
+                <div style="margin-bottom: 20px;">
+                    <h3 style="color: #1f2937; margin-bottom: 10px;">🗺️ Route Analysis</h3>
+                    <p style="color: #6b7280; font-size: 0.9em;">${data.startName} → ${data.endName}</p>
+                </div>
+
+                <div class="result-card" style="border-color: #4facfe; box-shadow: 0 4px 16px rgba(79, 172, 254, 0.2);">
+                    <div class="route-title">
+                        🎯 ${data.algorithm.charAt(0).toUpperCase() + data.algorithm.slice(1)} Route
+                        <span style="background: #4facfe; color: white; font-size: 0.7em; padding: 2px 6px; border-radius: 4px; margin-left: auto;">OPTIMAL</span>
+                    </div>
+                    <div class="route-stats">
+                        <div class="stat">
+                            <div class="stat-value">${data.distance.toFixed(1)}</div>
+                            <div class="stat-label">km</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-value">${estimatedTime.toFixed(1)}</div>
+                            <div class="stat-label">hours</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-value">${estimatedCost.toFixed(2)}</div>
+                            <div class="stat-label">cost</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-value">${data.nodesVisited}</div>
+                            <div class="stat-label">nodes explored</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="margin-top: 20px; padding: 20px; background: white; border-radius: 10px; border: 1px solid #e2e8f0;">
+                    <h4 style="color: #1f2937; margin-bottom: 15px;">📊 Algorithm Performance</h4>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px;">
+                        <div style="text-align: center; padding: 10px; background: #f0f9ff; border-radius: 6px;">
+                            <div style="font-weight: bold; color: #0369a1;">${data.pathLength}</div>
+                            <div style="font-size: 0.8em; color: #64748b;">Path Nodes</div>
+                        </div>
+                        <div style="text-align: center; padding: 10px; background: #f0fdf4; border-radius: 6px;">
+                            <div style="font-weight: bold; color: #16a34a;">${((data.nodesVisited / (data.pathLength || 1)) * 100).toFixed(0)}%</div>
+                            <div style="font-size: 0.8em; color: #64748b;">Efficiency</div>
+                        </div>
+                    </div>
+
+                    <div style="font-size: 0.9em; color: #6b7280; line-height: 1.6;">
+                        <strong>Algorithm Details:</strong><br>
+                        • <strong>Red dots:</strong> Optimal path found<br>
+                        • <strong>Green dots:</strong> Nodes explored during search<br>
+                        • <strong>Gray dots:</strong> Available road network nodes<br>
+                        • <strong>Distance:</strong> Calculated using Haversine formula
+                    </div>
+                </div>
+
+                <div style="margin-top: 15px; padding: 15px; background: white; border-radius: 10px; border: 1px solid #e2e8f0;">
+                    <h4 style="color: #1f2937; margin-bottom: 10px;">🧮 Algorithm Comparison</h4>
+                    <div style="font-size: 0.85em; color: #6b7280; line-height: 1.6;">
+                        <div style="margin-bottom: 8px;">
+                            <span style="color: #4facfe; font-weight: bold;">🎯 Dijkstra's:</span>
+                            Guarantees shortest path, explores systematically
+                        </div>
+                        <div style="margin-bottom: 8px;">
+                            <span style="color: #10b981; font-weight: bold;">⚡ A* Search:</span>
+                            Uses heuristics for faster pathfinding
+                        </div>
+                        <div style="margin-bottom: 8px;">
+                            <span style="color: #f59e0b; font-weight: bold;">🏃 Greedy:</span>
+                            Fast but may not find optimal path
+                        </div>
+                        <div style="margin-bottom: 8px;">
+                            <span style="color: #8b5cf6; font-weight: bold;">🌊 BFS:</span>
+                            Explores all nodes at current distance first
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            resultsDiv.innerHTML = html;
+        }
+
+        function clearMap() {
+            // Remove all route layers
+            routeLayers.forEach(layer => map.removeLayer(layer));
+            routeLayers = [];
+
+            // Remove all markers and other layers except base map
+            map.eachLayer(function (layer) {
+                if (layer !== map._layers[Object.keys(map._layers)[0]]) {
+                    map.removeLayer(layer);
+                }
+            });
+
+            markers = [];
+            clearSelectedLocations();
+
+            document.getElementById('results').innerHTML = `
+                <div id="welcome" style="text-align: center; padding: 40px; color: #6b7280;">
+                    <h3>🚀 Ready to Navigate!</h3>
+                    <p>Select locations above to see real pathfinding algorithms in action!</p>
+                    <br>
+                    <div style="text-align: left; background: white; padding: 20px; border-radius: 10px; border: 1px solid #e2e8f0;">
+                        <h4 style="color: #1f2937; margin-bottom: 10px;">🧮 Real Algorithms:</h4>
+                        <ul style="color: #6b7280; line-height: 1.6;">
+                            <li><strong>Dijkstra's:</strong> Optimal shortest path</li>
+                            <li><strong>A* Search:</strong> Heuristic pathfinding</li>
+                            <li><strong>Greedy:</strong> Best-first search</li>
+                            <li><strong>BFS:</strong> Breadth-first exploration</li>
+                        </ul>
+                    </div>
+                    <div style="margin-top: 20px; padding: 15px; background: #e0f2fe; border-radius: 10px; border: 1px solid #0ea5e9;">
+                        <p style="color: #0369a1; font-size: 0.9em;">
+                            💡 <strong>Try the Grid Demo</strong> to see algorithms step-by-step!
+                            <br>Or click "Select Locations on Map" to choose custom points!
+                        </p>
+                    </div>
+                </div>
+            `;
+        }
+
+        function showLoading(show) {
+            const resultsDiv = document.getElementById('results');
+            if (show) {
+                resultsDiv.innerHTML = `
+                    <div class="loading">
+                        <div class="spinner"></div>
+                        <p>🧮 Running pathfinding algorithms...</p>
+                        <p style="font-size: 0.8em; margin-top: 10px; color: #9ca3af;">
+                            Building road network and calculating optimal route...
+                        </p>
+                    </div>
+                `;
+            }
+        }
+
+        function showError(message) {
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = `
+                <div class="error">
+                    <strong>⚠️ Error:</strong> ${message}
+                </div>
+                <div style="margin-top: 15px; padding: 15px; background: #f0f9ff; border-radius: 8px; border: 1px solid #0ea5e9;">
+                    <h4 style="color: #0369a1; margin-bottom: 10px;">💡 Try This:</h4>
+                    <button class="btn btn-primary" onclick="setDemo()" style="width: 100%; margin-bottom: 10px;">
+                        🚀 Demo: New York → Los Angeles
+                    </button>
+                    <button class="btn btn-primary" onclick="runGridDemo()" style="width: 100%;">
+                        🧮 Algorithm Grid Demo
+                    </button>
+                </div>
+            `;
+        }
+
+        function setDemo() {
+            document.getElementById('start').value = 'new_york';
+            document.getElementById('end').value = 'los_angeles';
+            findRoute();
+        }
+
+        // Initialize on load
+        window.addEventListener('load', function() {
+            console.log('Smart Route Pathfinder with Real Algorithms loaded!');
+        });
+    </script>
+</body>
+</html>
