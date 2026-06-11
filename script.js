@@ -11,7 +11,6 @@ class Orchestrator {
         this.animator = new Animator();
         this.gridGraph = null;
         this.gridRenderer = null;
-        this.organicRenderer = null;
         this.mapGraph = null;
         this.mapRenderer = null;
 
@@ -20,7 +19,6 @@ class Orchestrator {
         this.comparisonMode = false;
         this.isAnimating = false;
         this.startTime = 0;
-        this.viewMode = 'organic'; // 'organic' | 'classic'
 
         this._comparisonRendererA = null;
         this._comparisonRendererB = null;
@@ -54,84 +52,31 @@ class Orchestrator {
         const size = this.ui.getGridSize();
         this.gridGraph = new GridGraph(size, size);
         const container = document.getElementById('grid-container');
-        const canvas = document.getElementById('organic-canvas');
 
-        container.classList.add('hidden');
+        container.classList.remove('hidden');
         document.getElementById('map-container').classList.add('hidden');
 
         if (this.gridRenderer) this.gridRenderer.destroy();
         this.gridRenderer = new GridRenderer(container, this.gridGraph);
-
-        if (this.organicRenderer) this.organicRenderer.destroy();
-        this.organicRenderer = null;
-
-        this._initOrganicRenderer();
-
-        if (this.viewMode === 'classic') {
-            container.classList.remove('hidden');
-            canvas.classList.add('hidden');
-        } else {
-            canvas.classList.remove('hidden');
-            container.classList.add('hidden');
-        }
     }
 
     setGridSize(size) {
         this.stopAnimation();
         this.gridGraph = new GridGraph(size, size);
         this.gridRenderer.rebuild(this.gridGraph);
-        this._initOrganicRenderer();
         if (this.comparisonMode) this.ui.updateComparisonGrid();
-    }
-
-    _initOrganicRenderer() {
-        import('./renderer-organic.js').then(({ OrganicRenderer }) => {
-            const canvas = document.getElementById('organic-canvas');
-            if (this.organicRenderer) this.organicRenderer.destroy();
-            this.organicRenderer = new OrganicRenderer(canvas, this.gridGraph);
-        });
-    }
-
-    _activeRenderer() {
-        if (this.currentMode === 'map') return this.mapRenderer;
-        if (this.viewMode === 'classic') return this.gridRenderer;
-        return this.organicRenderer;
-    }
-
-    setViewMode(mode) {
-        this.stopAnimation();
-        this.viewMode = mode;
-        const canvas = document.getElementById('organic-canvas');
-        const container = document.getElementById('grid-container');
-
-        if (mode === 'classic') {
-            container.classList.remove('hidden');
-            canvas.classList.add('hidden');
-        } else {
-            canvas.classList.remove('hidden');
-            container.classList.add('hidden');
-        }
-
-        document.getElementById('btn-view-organic').classList.toggle('active', mode === 'organic');
-        document.getElementById('btn-view-grid').classList.toggle('active', mode === 'classic');
     }
 
     generateMaze() {
         this.stopAnimation();
         this.gridGraph.generateMaze();
         this.gridRenderer.rebuild(this.gridGraph);
-        if (this.organicRenderer) {
-            this.organicRenderer._buildNodeCache();
-        }
     }
 
     clearWalls() {
         this.stopAnimation();
         this.gridGraph.clearWalls();
         this.gridRenderer.rebuild(this.gridGraph);
-        if (this.organicRenderer) {
-            this.organicRenderer._buildNodeCache();
-        }
     }
 
     setInteractionMode(mode) {
@@ -184,7 +129,7 @@ class Orchestrator {
 
     _playGrid() {
         const graph = this.gridGraph;
-        const renderer = this._activeRenderer();
+        const renderer = this.gridRenderer;
         if (!renderer) return;
 
         const generator = this._getAlgorithmFn()(graph, graph.startNode, graph.endNode);
@@ -380,14 +325,12 @@ class Orchestrator {
         this.isAnimating = false;
         this.ui.setPlayState(false);
         if (this.gridRenderer) this.gridRenderer.resetVisualization();
-        if (this.organicRenderer) this.organicRenderer.resetVisualization();
     }
 
     reset() {
         this.stopAnimation();
         this.ui.setAnimationComplete(false);
         if (this.gridRenderer && !this.comparisonMode) this.gridRenderer.resetVisualization();
-        if (this.organicRenderer && !this.comparisonMode) this.organicRenderer.resetVisualization();
         document.getElementById('progress-bar').style.width = '0%';
         document.getElementById('stat-nodes').textContent = '0';
         document.getElementById('stat-frontier').textContent = '0';
@@ -415,11 +358,6 @@ class Orchestrator {
         document.getElementById('comparison-options').classList.toggle('hidden', !enabled);
         if (!enabled) {
             this.gridRenderer.rebuild(this.gridGraph);
-            document.getElementById('organic-canvas').classList.remove('hidden');
-            document.getElementById('grid-container').classList.add('hidden');
-        } else {
-            // Force classic view for comparison
-            this.setViewMode('classic');
         }
     }
 
@@ -431,7 +369,6 @@ class Orchestrator {
         const mapContainer = document.getElementById('map-container');
         mapContainer.classList.remove('hidden');
         document.getElementById('grid-container').classList.add('hidden');
-        document.getElementById('organic-canvas').classList.add('hidden');
 
         Promise.all([
             import('./renderer-map.js'),

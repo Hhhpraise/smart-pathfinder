@@ -55,9 +55,7 @@ export class UI {
         this.modeTabs.grid.addEventListener('click', () => this.orch.switchMode('grid'));
         this.modeTabs.map.addEventListener('click', () => this.orch.switchMode('map'));
 
-        // View toggle
-        document.getElementById('btn-view-organic').addEventListener('click', () => this.orch.setViewMode('organic'));
-        document.getElementById('btn-view-grid').addEventListener('click', () => this.orch.setViewMode('classic'));
+        // View toggle removed
 
         for (const radio of this.algorithmRadios) {
             radio.addEventListener('change', () => this.orch.setAlgorithm(radio.value));
